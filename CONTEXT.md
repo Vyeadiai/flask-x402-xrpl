@@ -139,20 +139,52 @@ guessed.
 
 ## Next - the real path to "deploying" this (it's a library: deploying = publishing to PyPI)
 
-1. ~~Confirm the PyPI name is actually free~~ - done, `flask-x402-xrpl` confirmed unclaimed.
-2. Write a real `pyproject.toml` description, author, license classifier;
-   write a real `README.md` (what it does, the `xrp=` example, the
-   dashboard, the "ledger is the source of truth" pitch); add a LICENSE
-   file (MIT/Apache 2.0 - standard "AS IS" disclaimer, discussed earlier
-   as the real liability-reduction step for a self-hosted, non-custodial
-   library).
-3. Commit everything to git for the first time, create a GitHub repo, push.
-4. Set up PyPI Trusted Publishing (OIDC via GitHub Actions - no stored
-   token) rather than a plain API token, given this is payment-adjacent
-   code and PyPI has real, confirmed 2026 malware activity around
-   wallet/crypto packages specifically.
-5. Enable 2FA on the PyPI account (hardware key recommended) - mandatory
-   to publish at all, not optional.
-6. `uv build` + first `uv publish`.
-7. Open question for Ed: tackle RLUSD/IOU support before publishing v1, or
-   ship XRP-only first and add it after.
+1. ~~Confirm PyPI name free~~ - done, `flask-x402-xrpl` unclaimed (as of 2026-11-25).
+2. ~~RLUSD/IOU support~~ - done and proven (2026-11-25), shipping in v1, not held back.
+3. ~~Write real pyproject.toml/README/LICENSE~~ - done (2026-12-14). Also
+   fixed a real packaging bug while at it: `python-dotenv` was listed as a
+   main dependency but isn't imported anywhere in the library itself, only
+   in the demo scripts - moved to a dev-only dependency group so
+   `pip install flask-x402-xrpl` doesn't force it on every user.
+4. ~~First git commit, GitHub repo, push~~ - done (2026-12-14). Repo:
+   https://github.com/Vyeadiai/flask-x402-xrpl (public). Git identity fixed
+   too: this machine had no global git user.name/email configured (commits
+   were auto-attributing to a hostname-based email) - now set to Edwin
+   Fernandez's real GitHub account (`Vyeadiai`) via the GitHub-provided
+   noreply email, confirmed via `gh auth status` + `gh api user` rather
+   than guessed.
+5. ~~`.github/workflows/publish.yml`~~ - done. Publishes on GitHub
+   "release published" (a deliberate human action, not every push) via
+   `uv publish --trusted-publishing automatic` (confirmed this exact flag
+   exists by checking `uv publish --help` before writing the workflow).
+6. ~~Verify the package actually builds~~ - done: `uv build` succeeds clean,
+   inspected the built wheel's file list and METADATA directly (not
+   assumed) - only real library files, correct license expression, correct
+   deps.
+
+## The actual roadblock - needs Ed, not more code
+
+PyPI account setup requires logging into pypi.org directly - nothing an
+agent can do on Ed's behalf:
+1. 2FA is mandatory to publish at all (hardware key recommended).
+2. Register a "pending publisher" at
+   https://pypi.org/manage/account/publishing/ BEFORE the project exists on
+   PyPI (this is the specific mechanism for a brand-new project using
+   Trusted Publishing from day one - normally you'd need an existing
+   project, this flow exists precisely so you don't). Exact values needed:
+   - PyPI Project Name: `flask-x402-xrpl`
+   - Owner: `Vyeadiai`
+   - Repository name: `flask-x402-xrpl`
+   - Workflow name: `publish.yml`
+   - Environment name: `pypi`
+3. Once that's registered, create a GitHub release (triggers the workflow
+   → first real publish, via OIDC, no stored token anywhere).
+
+## After publish succeeds - the content plan (Ed's, not started yet)
+
+Once `pip install flask-x402-xrpl` genuinely works, Ed wants to turn this
+into content via RyMac's production line - explicitly wants it framed as
+"AI built this" / "I made an x402 Python package with AI," plus a demo of
+it actually working live on XRPL testnet. This is a separate, later
+workflow (production-line's own stages: gameplan → script → record →
+render), not something to fold into this coding session.
