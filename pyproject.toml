@@ -1,0 +1,16 @@
+[project]
+name = "flask-x402-xrpl"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "python-dotenv>=1.2.4",
+    "x402-xrpl>=0.3.4",
+    "x402[flask]>=2.29.0",
+    "xrpl-py>=5.2.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.10.12,<0.11.0"]
+build-backend = "uv_build"
