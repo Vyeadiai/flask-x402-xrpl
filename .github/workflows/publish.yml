@@ -1,0 +1,31 @@
+name: Publish to PyPI
+
+# Runs when you publish a GitHub release (not on every push) - a deliberate
+# human action triggers a real publish, nothing automatic from a commit.
+on:
+  release:
+    types: [published]
+
+permissions:
+  # Required for PyPI Trusted Publishing (OIDC) - no stored API token exists
+  # anywhere, which is the whole point: a leaked repo secret can't publish
+  # malicious versions of a payments-adjacent package, because there's no
+  # secret to leak.
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+
+      - name: Build
+        run: uv build
+
+      - name: Publish to PyPI (Trusted Publishing)
+        run: uv publish --trusted-publishing automatic

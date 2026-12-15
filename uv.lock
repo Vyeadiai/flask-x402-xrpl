@@ -418,19 +418,25 @@ name = "flask-x402-xrpl"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "python-dotenv" },
     { name = "x402", extra = ["flask"] },
     { name = "x402-xrpl" },
     { name = "xrpl-py" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "python-dotenv" },
+]
+
 [package.metadata]
 requires-dist = [
-    { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "x402", extras = ["flask"], specifier = ">=2.29.0" },
     { name = "x402-xrpl", specifier = ">=0.3.4" },
     { name = "xrpl-py", specifier = ">=5.2.0" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "python-dotenv", specifier = ">=1.2.4" }]
 
 [[package]]
 name = "google-api-core"
