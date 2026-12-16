@@ -5,6 +5,13 @@ month is worse than a desk that says nothing. This one runs long because Ed
 asked for a full, detailed handoff (2026-11-24) - treat it as the complete
 record of how we got here, not just a status line.
 
+**2026-12-16: a YouTube video about this package is in planning** -
+`production-line/production/x402-xrpl-python-package-ai/01-GAMEPLAN.md`,
+a credibility video ("I Made a Python Package With AI"). Its facts sheet
+and story beats are pulled directly from this file's own build history
+below - if you're picking up the video's script stage, read this whole
+file first, the gameplan alone isn't enough context.
+
 ## What this project is
 
 A pip-installable Flask extension: `@paywall.require(xrp="0.001")` on any
