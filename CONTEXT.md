@@ -12,6 +12,44 @@ and story beats are pulled directly from this file's own build history
 below - if you're picking up the video's script stage, read this whole
 file first, the gameplan alone isn't enough context.
 
+**2026-12-28: XRPL testnet was wiped and restarted (2026-11-25).** Every
+build wallet and payment is gone. RLUSD's testnet issuer is now
+`rpcFL7MzZvGYFCihoUx9nrhhgAp4nSDdvG` (old `rQhWct...` issues nothing, checked
+on-ledger). Swapped in `spike.py`, `setup_rlusd_trustlines.py`, `README.md`,
+uncommitted. The README published with 0.1.0 on PyPI still shows the old
+issuer: needs a 0.1.1 release to fix (Ed's call).
+
+**2026-12-30: the dashboard's "cryptographic proof" claim (step 9 below) is
+NOT what the code does.** The on-chain InvoiceID really is SHA-256(invoice_id)
+(checked on tx 5FB9D7CCC8...), but `dashboard.py` never checks it: it counts
+any validated Payment to the merchant with SourceTag 804681468 and a memo
+shaped `route::id`. And checking it would not help, since anyone can make a
+memo and hash it themselves. Real proof needs the server to remember the
+invoices it issued. A spoofed row still means real money landed in the
+wallet, so it inflates sales counts, not revenue. The paywall itself is
+sound: verify, then settle, then serve. README line 27 also says "Linux
+Foundation governed", PyPI shows only the x402 Foundation. Both go on the
+0.1.1 list.
+
+**2026-12-31: 0.2.0 built and tested locally (uncommitted, not released).**
+Ed asked for the ledger to be the source of truth for everything. Testnet
+probing found: (1) a real 0.1.0 bug, a paid invoice for a cheap route
+unlocked a pricey route (server never checked the invoice's route); (2) the
+T54 facilitator re-reports success for a payment already on the ledger, so a
+copy taken off the public chain would pass without the old in-memory list;
+(3) the ledger itself refuses the same signed blob twice (tefPAST_SEQ). New
+design: HMAC-signed invoice ids (invoices.py, X402_INVOICE_SECRET), server
+submits the blob itself so the ledger picks the first request (ledger.py),
+answer served only after a ledger re-check of the validated tx, receipts
+signed by the paying key for dropped connections (receipts.py; window set
+per route: 5 min default for pay-per-call, FOREVER for bought-once content,
+0 = off), dashboard
+counts only ledger-verified sales. storage.py and invoice_store= removed.
+Tests: 86 offline (tests/, mutation-checked) + 13 live testnet
+(X402_LIVE_TESTS=1), all passing. README rewritten (also fixes the issuer and
+Linux Foundation lines). Backup of the old source:
+scratchpad x402test/backup. The 2026-12-30 note below is superseded.
+
 ## What this project is
 
 A pip-installable Flask extension: `@paywall.require(xrp="0.001")` on any

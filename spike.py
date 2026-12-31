@@ -26,7 +26,7 @@ def joke():
 
 
 RLUSD_HEX = "524C555344000000000000000000000000000000"  # "RLUSD" - 5 chars, needs 40-hex, not literal text
-RLUSD_TESTNET_ISSUER = "rQhWct2fv4Vc4KRjRgMrxa8xPN9Zx9iLKV"
+RLUSD_TESTNET_ISSUER = "rpcFL7MzZvGYFCihoUx9nrhhgAp4nSDdvG"
 
 
 @app.route("/api/fact")

@@ -1,6 +1,6 @@
 [project]
 name = "flask-x402-xrpl"
-version = "0.1.0"
+version = "0.2.0"
 description = "Charge AI agents per-request in XRP or RLUSD via x402 on the XRP Ledger - a Flask extension with a bundled, ledger-backed earnings dashboard."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -34,5 +34,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "pytest>=9.2.0",
     "python-dotenv>=1.2.4",
 ]

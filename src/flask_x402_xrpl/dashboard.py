@@ -1,9 +1,9 @@
 """The bundled earnings dashboard. Queries the REAL ledger for what actually
-settled - not an off-chain database. The route itself is decoded straight
-from the transaction's on-chain Memo (which the payer library writes
-verbatim from our invoice id - confirmed by decoding a real one), so the
-chain alone is a complete source of truth: no persistent store to keep in
-sync, nothing that can drift from what actually happened.
+settled - not an off-chain database. The route and the price come straight
+from the transaction's on-chain Memo (the payer library writes our signed
+invoice id there verbatim), and the invoice signature is re-checked against
+what the ledger says was delivered. The chain alone is the source of truth:
+no persistent store to keep in sync, nothing that can drift.
 """
 import datetime
 from decimal import Decimal
@@ -13,7 +13,10 @@ from xrpl.clients import JsonRpcClient
 from xrpl.models.requests import AccountTx
 from x402_xrpl.xrpl_currency import display_currency_code
 
-from . import route_from_invoice_id
+from .invoices import InvalidInvoice, InvoiceSigner
+from .ledger import verify_ledger_payment
+
+EXPLORERS = {"xrpl:0": "https://livenet.xrpl.org", "xrpl:1": "https://testnet.xrpl.org", "xrpl:2": "https://devnet.xrpl.org"}
 
 TEMPLATE = """
 <!DOCTYPE html>
@@ -114,7 +117,7 @@ TEMPLATE = """
       <td>{{ r.route }}</td>
       <td{% if r.is_xrp %} class="js-amount" data-drops="{{ r.amount }}"{% endif %}>{{ r.display_amount }}</td>
       <td>{{ r.payer }}</td>
-      <td><a href="https://testnet.xrpl.org/transactions/{{ r.hash }}" target="_blank">{{ r.hash[:12] }}...</a></td>
+      <td><a href="{{ explorer }}/transactions/{{ r.hash }}" target="_blank">{{ r.hash[:12] }}...</a></td>
     </tr>
     {% endfor %}
   </table>
@@ -188,29 +191,14 @@ TEMPLATE = """
 """
 
 
-def _decode_memo_route(tx_json: dict) -> str | None:
-    """Pull the raw invoice id back out of the transaction's Memo (hex ->
-    UTF-8), then recover the route from it. Returns None for anything that
-    isn't one of ours - a memo from an unrelated payment won't happen to
-    decode into our "route::uuid" shape."""
-    memos = tx_json.get("Memos") or []
-    if not memos:
-        return None
-    memo_data = memos[0].get("Memo", {}).get("MemoData")
-    if not memo_data:
-        return None
-    try:
-        invoice_id = bytes.fromhex(memo_data).decode("utf-8")
-    except (ValueError, UnicodeDecodeError):
-        return None
-    return route_from_invoice_id(invoice_id)
-
-
-def fetch_ledger_settlements(rpc_url: str, merchant_address: str, source_tag: int, limit: int = 50) -> list[dict]:
-    """Query the real ledger for confirmed Payments to this merchant - the
-    route comes straight from decoding the on-chain memo, not a database.
-    SourceTag is kept only as a cheap pre-filter before decoding; the memo
-    decode succeeding is the real proof this is one of ours."""
+def fetch_ledger_settlements(rpc_url: str, merchant_address: str, source_tag: int, limit: int = 50,
+                             *, signer: InvoiceSigner) -> list[dict]:
+    """Query the real ledger for confirmed Payments to this merchant. A row
+    only counts when the ledger's own record proves it: the payment
+    succeeded, and it carries an invoice id this server signed for the
+    exact amount the ledger says was delivered. A stranger can still send
+    you money with a made-up memo, but it won't show up as a sale - and a
+    payment that failed on-ledger never counts."""
     client = JsonRpcClient(rpc_url)
     result = client.request(
         AccountTx(account=merchant_address, ledger_index_min=-1, ledger_index_max=-1, limit=limit)
@@ -218,25 +206,20 @@ def fetch_ledger_settlements(rpc_url: str, merchant_address: str, source_tag: in
 
     settlements = []
     for tx in result.get("transactions", []):
-        if not tx.get("validated"):
-            continue
         tx_json = tx.get("tx_json", {})
-        if tx_json.get("TransactionType") != "Payment":
-            continue
-        if tx_json.get("Destination") != merchant_address:
-            continue
         if tx_json.get("SourceTag") != source_tag:
-            continue
-        route = _decode_memo_route(tx_json)
-        if route is None:
-            continue  # a real payment to us, but not one our paywall issued
+            continue  # cheap pre-filter only
+        try:
+            verified = verify_ledger_payment({**tx, "hash": tx.get("hash")}, signer, route=None)
+        except InvalidInvoice:
+            continue  # not a sale our paywall issued (or it failed on-ledger)
         meta = tx.get("meta", {})
         settlements.append({
-            "hash": tx.get("hash"),
+            "hash": verified.transaction,
             "amount": meta.get("delivered_amount"),
             "when": tx.get("close_time_iso"),
-            "payer": tx_json.get("Account"),
-            "route": route,
+            "payer": verified.payer,
+            "route": verified.invoice.route,
         })
     return settlements
 
@@ -254,6 +237,7 @@ def register_dashboard(app, paywall, url_prefix: str = "/paywall/admin") -> None
             rpc_url=paywall.rpc_url,
             merchant_address=paywall.merchant_address,
             source_tag=paywall.source_tag,
+            signer=paywall.signer,
         )
 
         # XRP amounts are plain drops strings; issued-currency (IOU) amounts
@@ -280,6 +264,7 @@ def register_dashboard(app, paywall, url_prefix: str = "/paywall/admin") -> None
         return render_template_string(
             TEMPLATE, records=enriched, totals=totals,
             merchant_address=paywall.merchant_address, balance_drops=balance_drops,
+            explorer=EXPLORERS.get(paywall.network, EXPLORERS["xrpl:1"]),
         )
 
     app.register_blueprint(bp)
