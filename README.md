@@ -182,7 +182,7 @@ as any other software that talks to your wallet.
 
 ## Status
 
-Early (`0.2.0`). Tested with an offline suite (fake ledger and facilitator,
+Early (`0.2.1`). Tested with an offline suite (fake ledger and facilitator,
 every attack above plus races, restarts and multiple servers) and a live
 testnet suite that makes real payments in XRP and RLUSD, including through
 the official x402 buyer library:
